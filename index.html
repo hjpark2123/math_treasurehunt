@@ -1506,7 +1506,7 @@ function policeSVG(m){return im(['p_00','p_10','p_11'][m]);}
 const $=id=>document.getElementById(id);
 // ===== 5~7세를 5세(쉬움)·7세(어려움) 두 단계로 =====
 {const o={...LV};for(const k in LV)delete LV[k];
- Object.assign(LV,{k:{...o.k,name:'5세 · 쉬움',desc:'10까지 수의 더하기·빼기'},k7:{name:'7세 · 어려움',desc:'10을 넘는 덧셈·뺄셈, 50까지의 수',max:50},g1:o.g1,g2:o.g2,g3:o.g3});}
+ Object.assign(LV,{k:{...o.k,name:'5~7세 · 쉬움',desc:'10까지 수의 더하기·빼기'},k7:{name:'5~7세 · 어려움',desc:'10을 넘는 덧셈·뺄셈, 50까지의 수',max:50},g1:o.g1,g2:o.g2,g3:o.g3});}
 AR_POOL.k7=[...new Set([...AR_POOL.k,'k_tens','k_add2d'])];GEO_POOL.k7=[...new Set(GEO_POOL.k)];
 TYPE_NAME.k_tens=TYPE_NAME.k_tens||'50까지의 수';TYPE_NAME.k_add2d=TYPE_NAME.k_add2d||'십몇과 몇의 계산';
 const k7max=q=>{const tx=(q.q||'').replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,' ');return Math.max(+q.a||0,...((tx.match(/\d+/g)||[]).map(Number)));};
