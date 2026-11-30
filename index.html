@@ -21,7 +21,7 @@ h1 .sm{display:block;font-size:16px;color:var(--navy);letter-spacing:0;margin-bo
 .card{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 6px 0 rgba(47,74,168,.12),0 10px 24px rgba(47,74,168,.10);margin:12px 0}
 .lbl{font-size:15px;margin:2px 0 8px;font-weight:900}
 .lbl small{font-weight:700;color:#8A8FA8;font-size:12px;margin-left:4px}
-.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chips .chip:last-child:nth-child(odd){grid-column:1/-1}
 .chip{border:3px solid #E6EAF5;background:#F7F9FF;border-radius:16px;padding:10px 8px;text-align:center;cursor:pointer;font-family:inherit;color:inherit}
 .chip b{display:block;font-size:17px;font-weight:900}
 .chip span{font-size:11.5px;color:#7A80A0;line-height:1.3;display:block;margin-top:2px}
@@ -601,7 +601,10 @@ GEN.cards = function (L, lv) {
     else if (Math.random() < 0.5) { a = s[0] * 100 + s[1] * 10 + s[2]; qt = '카드 세 장을 모두 써서 만들 수 있는 가장 큰 세 자리 수는?'; h = '백의 자리에 가장 큰 숫자부터 놓아 봐!'; }
     else { a = s[2] * 100 + s[1] * 10 + s[0]; qt = '카드 세 장을 모두 써서 만들 수 있는 가장 작은 세 자리 수는?'; h = '백의 자리에 가장 작은 숫자부터 놓아 봐!'; }
     if (!ok(a, lv)) continue;
-    return { a, t: '숫자 카드 추리', i: '🃏', q: `숫자 카드 놀이를 하자! 노란 카드는 숫자 ${C(L)}${JN(L, '이야', '야')}.<div class="cards">${c.map(x => `<span class="ncard${x === L ? ' c' : ''}">${x}</span>`).join('')}</div>${qt}`, h };
+    // 노란 카드는 문제에 쓰일 때만 표시 (노란 카드를 꼭 넣어서 만드는 문제)
+    let yel = false;
+    if (lv !== 'k' && lv !== 'g3' && Math.random() < .5) { const o = c.filter(x => x !== L).sort((x, y) => lv === 'g1' ? x - y : y - x)[0]; a = lv === 'g1' ? Math.min(L, o) * 10 + Math.max(L, o) : Math.max(L, o) * 10 + Math.min(L, o); qt = `<b>노란 카드를 꼭 넣어서</b> 두 장으로 만들 수 있는 가장 ${lv === 'g1' ? '작은' : '큰'} 두 자리 수는?`; h = `노란 카드 ${L}와 나머지 카드 중 하나를 골라 ${lv === 'g1' ? '작은' : '큰'} 숫자를 십의 자리에 놓아 봐!`; yel = true; if (!ok(a, lv)) continue; }
+    return { a, t: '숫자 카드 추리', i: '🃏', q: `숫자 카드 놀이를 하자!${yel ? ` 노란 카드는 숫자 ${C(L)}${JN(L, '이야', '야')}.` : ''}<div class="cards">${c.map(x => `<span class="ncard${yel && x === L ? ' c' : ''}">${x}</span>`).join('')}</div>${qt}`, h };
   }
   return null;
 };
@@ -644,8 +647,8 @@ function typeList(lv) { return { ar: AR_POOL[lv].slice(), geo: [...new Set(GEO_P
 // opt.off: 보호자가 끈 유형, opt.recent: 최근에 푼 유형(덜 나오게)
 function makeGame(lv, opt) {
   if (opt && opt.calcOnly) { // 계산 문제만: 4문제 모두 식 계산 (두 수·세 수 섞기)
-    const st = []; for (let i = 0; i < 40 && st.length < 4; i++) { const r = GEN.calc(0, lv); if (r) st.push({ type: 'calc', L: 0, ...r }); }
-    if (st.length < 4) return null; st.forEach(x => Object.assign(x, pieceRule(x.a, lv)));
+    const st = []; for (let i = 0; i < 40 && st.length < 4; i++) { const r = lv === 'k7' ? GGEN('calc', lv, 0) : GEN.calc(0, lv); if (r) st.push({ type: 'calc', L: 0, ...r }); }
+    if (st.length < 4) return null; st.forEach(x => Object.assign(x, pieceRule(x.a, lv === 'k7' ? 'k' : lv)));
     const dg = st.map(x => x.piece); st.push({ type: 'code', lock: true, digits: dg, a: dg.join('') }); return st;
   }
   opt = opt || {}; const off = new Set(opt.off || []), recent = opt.recent || [], strict = opt.strict !== false;
@@ -663,11 +666,11 @@ function makeGame(lv, opt) {
   const stages = [], fams = new Set();
   const fresh = ty => !strict || !FAM[ty] || !fams.has(FAM[ty]);
   const take = ty => { if (FAM[ty]) fams.add(FAM[ty]); };
-  for (let j = 0, n = 0; n < nGeo; j++) { if (j >= gp.length) return null; const ty = gp[j]; if (!fresh(ty)) continue; const r = GEO[ty](lv); if (!r || !(r.a >= 1)) return null; stages.push({ type: ty, geo: true, ...r }); take(ty); n++; }
-  for (let j = 0, n = 0; n < nAr; j++) { if (j >= ar.length) return null; const ty = ar[j]; if (!fresh(ty)) continue; let r = null; for (let k = 0; k < 20 && !(r && r.a >= 1); k++) r = GEN[ty](startL(lv), lv); if (r && r.a >= 1) { stages.push({ type: ty, L: 0, ...r }); take(ty); n++; } }
+  for (let j = 0, n = 0; n < nGeo; j++) { if (j >= gp.length) return null; const ty = gp[j]; if (!fresh(ty)) continue; const r = lv === 'k7' ? GGEN(ty, lv, 1) : GEO[ty](lv); if (!r || !(r.a >= 1)) return null; stages.push({ type: ty, geo: true, ...r }); take(ty); n++; }
+  for (let j = 0, n = 0; n < nAr; j++) { if (j >= ar.length) return null; const ty = ar[j]; if (!fresh(ty)) continue; let r = null; for (let k = 0; k < 20 && !(r && r.a >= 1); k++) r = lv === 'k7' ? GGEN(ty, lv, 0) : GEN[ty](startL(lv), lv); if (r && r.a >= 1) { stages.push({ type: ty, L: 0, ...r }); take(ty); n++; } }
   if (stages.length < 4) return null;
   const st4 = shuffle(stages);
-  st4.forEach(st => Object.assign(st, pieceRule(st.a, lv)));
+  st4.forEach(st => Object.assign(st, pieceRule(st.a, lv === 'k7' ? 'k' : lv)));
   const digits = st4.map(st => st.piece);
   st4.push({ type: 'code', lock: true, digits, a: digits.join('') });
   return st4;
@@ -877,7 +880,8 @@ Object.assign(GEN, {
     if (lv !== 'g1') return null;
     const b = R(1, 9), a = 10 - b, two = Math.random() < .35, c = R(1, 9);
     if (two) return { t: '10 만들기', i: '🔟', a: 10 + c, q: `<b>10 만들기</b>로 쉽게 계산해 보자! ${b} + ${a} + ${c}는 얼마일까?<div class="eqbox">${b} + ${a} + ${c} = □</div>`, h: `${b}와 ${a}를 먼저 더하면 10! 10 + ${c}`, tip: '더해서 10이 되는 두 수를 먼저 찾아봐!' };
-    return { t: '10 만들기 짝꿍', i: '🔟', a, q: `구슬 10개 중에서 몇 개를 동생에게 줬더니 ${b}개가 남았어. 동생에게 준 구슬은 몇 개일까?<div class="eqbox">${b} + □ = 10</div>`, h: `${b}에서 10이 되려면 몇이 더 필요할까? 손가락으로 세어 봐!`, tip: '10이 되는 짝꿍 수를 떠올려 봐!' };
+    if (Math.random() < .5) return { t: '10 만들기 짝꿍', i: '🔟', a, q: `구슬 10개 중에서 몇 개를 동생에게 줬더니 ${b}개가 남았어. 동생에게 준 구슬은 몇 개일까?<div class="eqbox">10 − □ = ${b}</div>`, h: `${b}와 몇을 모으면 10이 될까? 10은 ${b}와 □!`, tip: '10이 되는 짝꿍 수를 떠올려 봐!' };
+    return { t: '10 만들기 짝꿍', i: '🔟', a, q: `구슬이 ${b}개 있어. 구슬 10개를 채우려면 몇 개가 더 있어야 할까?<div class="eqbox">${b} + □ = 10</div>`, h: `${b}에서 10이 되려면 몇이 더 필요할까? 손가락으로 세어 봐!`, tip: '10이 되는 짝꿍 수를 떠올려 봐!' };
   },
   // 2학년: 동전 세기 / 거스름돈
   money(L, lv) {
@@ -1310,9 +1314,15 @@ const LOGIC = {
   },
   // 숫자 스도쿠 한 줄
   sudoku(lv) {
-    const n = lv === 'k' || lv === 'g1' ? 3 : 4; const row = shuffle([...Array(n)].map((_, i) => i + 1)); const k = R(0, n - 1);
+    // 1·2·3만 나오지 않게: 시작 수와 간격을 바꿔 가며 (예: 5·6·7, 4·5·6, 2·4·6)
+    const n = lv === 'k' || lv === 'g1' ? 3 : 4;
+    const step = (lv === 'g2' || lv === 'g3') && Math.random() < .35 ? pick([2, 5, 10]) : (lv === 'g1' && Math.random() < .25 ? 2 : 1);
+    const st = step === 1 ? R(1, lv === 'k' ? 7 : lv === 'g1' ? 12 : 30) : step * R(1, lv === 'g1' ? 3 : 5);
+    const nums = [...Array(n)].map((_, i) => st + i * step);
+    const row = shuffle(nums.slice()); const k = R(0, n - 1);
     const cells = row.map((v, i) => `<span class="sdc${i === k ? ' q' : ''}">${i === k ? '?' : v}</span>`).join('');
-    return { t: '숫자 퍼즐', i: '🧩', a: row[k], q: `1부터 ${n}까지의 숫자가 <b>한 번씩</b> 들어가요. <b>?</b>에 들어갈 숫자는 무엇일까요?<div class="sdrow">${cells}</div>`, h: `1부터 ${n}까지 중에서 아직 안 나온 숫자를 찾아봐!`, tip: '이미 나온 숫자를 하나씩 지워 봐!' };
+    const say = step === 1 ? `${nums[0]}부터 ${nums[n - 1]}까지의 숫자가` : `${nums.join(', ')} ${['', '', '', '세', '네'][n]} 숫자가`;
+    return { t: '숫자 퍼즐', i: '🧩', a: row[k], q: `${say} <b>한 번씩</b> 들어가요. <b>?</b>에 들어갈 숫자는 무엇일까요?<div class="sdrow">${cells}</div>`, h: `${nums.join(', ')} 중에서 아직 안 나온 숫자를 찾아봐!`, tip: '이미 나온 숫자를 하나씩 지워 봐!' };
   },
   // 저울 추리 (그림 대입)
   scale(lv) {
@@ -1360,16 +1370,64 @@ Object.assign(LIT, {
 const CHOICE_TYPES = new Set(['read_who', 'read_order', 'opposite', 'fill', 'similar', 'chain', 'seat', 'oddone', 'boxes']);
 Object.assign(TYPE_NAME, { read_ask: '문장제 (필요한 수 찾기)', numodd: '규칙에서 벗어난 수', numchain: '수 추리', read_count: '이야기 읽고 셈하기', read_who: '읽고 찾기 (누가·어디)', read_order: '이야기 순서', opposite: '반대말', syll: '글자 수 세기', fill: '알맞은 낱말', similar: '비슷한 말',
   chain: '크기 비교 추리', seat: '자리 추리', oddone: '다른 하나 찾기', sudoku: '숫자 퍼즐', scale: '저울 추리', boxes: '상자 추리' });
-const ALLGEN = Object.assign({}, LIT, LOGIC);
+
+// ===== 예비초(5~7세)·1학년 교과 진도 맞춤 문제 =====
+// KD: 지금 만드는 문제의 난이도(0 쉬움·1 보통·2 어려움). 지도 찾기에서 문제를 만들기 직전에 정해 줌
+var KD = 1;
+const NUMX = {
+  // 100까지의 수: 몇십, 몇십몇, 수의 순서, 크기 비교 (예비초 어려움은 100까지)
+  k_tens(lv) {
+    if (lv !== 'k') return null;
+    const d = KD, v = R(0, 3);
+    if (d === 0) { const o = R(1, 9); return { a: 10 + o, t: '십몇 알아보기', i: '🔟', q: `구슬을 <b>10개씩 1묶음</b>과 <b>낱개 ${o}개</b> 가지고 있어요. 구슬은 모두 몇 개일까요?${beads(1, o)}`, h: `10과 ${o}를 모으면 1${o}!`, tip: '10개씩 묶음 1개는 10이야!' }; }
+    if (d === 1) { const w = R(0, 2);
+      if (w === 0) { const o = R(1, 9); return { a: 10 + o, t: '십몇 알아보기', i: '🔟', q: `10개씩 묶음 <b>1개</b>와 낱개 <b>${o}개</b>는 얼마일까요?${beads(1, o)}`, h: `10과 ${o}를 모아 봐!`, tip: '묶음은 10이야!' }; }
+      if (w === 1) { const st = R(10, 16), k = R(1, 3); const arr = [0, 1, 2, 3, 4].map(i => st + i); return { a: arr[k], t: '수의 순서', i: '🔢', q: `빈칸에 알맞은 수는 무엇일까요?<div class="eqbox">${arr.map((x, i) => i === k ? '□' : x).join(' , ')}</div>`, h: '1씩 커지고 있어!', tip: '앞뒤 수를 잘 봐!' }; }
+      const a = R(11, 20); let b; do { b = R(11, 20); } while (b === a); return { a: Math.max(a, b), t: '수의 크기 비교', i: '⚖️', q: `두 수 중에서 <b>더 큰 수</b>는 무엇일까요?<div class="eqbox">${a} &nbsp;&nbsp; ${b}</div>`, h: '낱개가 더 많은 쪽이 커!', tip: '십의 자리가 같으면 일의 자리를 비교해!' }; }
+    const top = 5;
+    if (v === 0) { const n = R(2, top); return { a: n * 10, t: '몇십 알아보기', i: '🔟', q: `사탕을 <b>10개씩 ${n}봉지</b>에 담았어요. 사탕은 모두 몇 개일까요?${beads(n, 0)}`, h: `10, 20, 30… 열씩 ${n}번 세어 봐!`, tip: '10개씩 묶음을 세어 봐!' }; }
+    if (v === 1) { const n = R(2, top - 1), o = R(1, 9); return { a: n * 10 + o, t: '몇십몇 알아보기', i: '🔟', q: `10개씩 묶음 <b>${n}개</b>와 낱개 <b>${o}개</b>는 얼마일까요?${beads(n, o)}`, h: `묶음 ${n}개는 ${n * 10}, 낱개 ${o}개를 더해 봐!`, tip: '묶음은 십의 자리, 낱개는 일의 자리!' }; }
+    if (v === 2) { const step = Math.random() < .4 ? 10 : 1; const st = step === 10 ? R(1, 1) * 10 : R(21, 46); const arr = [0, 1, 2, 3, 4].map(i => st + i * step).filter(x => x <= 100); if (arr.length < 4) return null; const k = R(1, arr.length - 2);
+      return { a: arr[k], t: '수의 순서', i: '🔢', q: `빈칸에 알맞은 수는 무엇일까요?<div class="eqbox">${arr.map((x, i) => i === k ? '□' : x).join(' , ')}</div>`, h: step === 10 ? '10씩 커지고 있어!' : '1씩 커지고 있어!', tip: '앞뒤 수를 잘 봐!' }; }
+    const a = R(21, 50); let b; do { b = Math.random() < .5 ? R(21, 50) : (a % 10) * 10 + Math.floor(a / 10); } while (b === a || b < 10 || b > 50);
+    return { a: Math.max(a, b), t: '수의 크기 비교', i: '⚖️', q: `두 수 중에서 <b>더 큰 수</b>는 무엇일까요?<div class="eqbox">${a} &nbsp;&nbsp; ${b}</div>`, h: '십의 자리 숫자부터 비교해 봐!', tip: '십의 자리가 크면 더 큰 수야!' };
+  },
+  // 십몇과 몇 / 몇십몇과 몇의 덧셈·뺄셈 (받아올림·받아내림 없이)
+  k_add2d(lv) {
+    if (lv !== 'k') return null;
+    const d = KD, tens = d === 2 ? R(1, 2) : 1, o = R(1, 8), plus = Math.random() < .5;
+    if (d === 0 && !plus) { const b = R(1, o); return { a: 10 + o - b, t: '십몇과 몇의 뺄셈', i: '➖', q: `계산해 보세요!<div class="eqbox">1${o} − ${b} = □</div>`, h: `낱개 ${o}개에서 ${b}개를 빼 봐!`, tip: '10은 그대로 두고 낱개만 빼!' }; }
+    const n = tens * 10 + o;
+    if (plus) { const b = R(1, 9 - o); return { a: n + b, t: tens === 1 ? '십몇과 몇의 덧셈' : '몇십몇과 몇의 덧셈', i: '➕', q: `계산해 보세요!<div class="eqbox">${n} + ${b} = □</div>`, h: `일의 자리끼리 더해 봐: ${o} + ${b}`, tip: '십의 자리는 그대로!' }; }
+    const b = R(1, o); return { a: n - b, t: tens === 1 ? '십몇과 몇의 뺄셈' : '몇십몇과 몇의 뺄셈', i: '➖', q: `계산해 보세요!<div class="eqbox">${n} − ${b} = □</div>`, h: `일의 자리끼리 빼 봐: ${o} − ${b}`, tip: '십의 자리는 그대로!' };
+  },
+  // 1학년 2학기: 두 자리 수의 덧셈·뺄셈 (받아올림·받아내림 없이)
+  g1_2d(lv) {
+    if (lv !== 'g1') return null;
+    const d = KD, v = d === 0 ? 0 : d === 1 ? 1 : R(1, 3);
+    if (v === 0) { const a = R(2, 5) * 10, b = R(1, a / 10 - 1) * 10, p = Math.random() < .5; return { a: p ? a + b <= 90 ? a + b : a - b : a - b, t: '몇십의 덧셈·뺄셈', i: '🔟', q: `계산해 보세요!<div class="eqbox">${a} ${p && a + b <= 90 ? '+' : '−'} ${b} = □</div>`, h: '10이 몇 개인지 생각해 봐!', tip: '몇십끼리는 십의 자리만 계산!' }; }
+    if (v === 1) { const t = d === 1 ? R(1, 4) : R(2, 9), o = R(2, 9), b = R(1, o); return { a: t * 10 + o - b, t: '두 자리 수의 뺄셈', i: '➖', q: `계산해 보세요!<div class="eqbox">${t * 10 + o} − ${b} = □</div>`, h: `일의 자리끼리 빼 봐: ${o} − ${b}`, tip: '십의 자리는 그대로!' }; }
+    const t1 = R(3, 9), o1 = R(2, 9), t2 = R(1, t1 - 1), o2 = R(1, o1), A = t1 * 10 + o1, B = t2 * 10 + o2;
+    if (v === 2) { if (Math.random() < .5 && t1 + t2 <= 9 && o1 + o2 <= 9) return { a: A + B, t: '두 자리 수의 덧셈', i: '➕', q: `계산해 보세요!<div class="eqbox">${A} + ${B} = □</div>`, h: `십의 자리끼리, 일의 자리끼리 더해 봐!`, tip: '자리를 맞춰 더해!' };
+      return { a: A - B, t: '두 자리 수의 뺄셈', i: '➖', q: `계산해 보세요!<div class="eqbox">${A} − ${B} = □</div>`, h: `일의 자리 ${o1} − ${o2}, 십의 자리 ${t1} − ${t2}`, tip: '자리를 맞춰 빼!' }; }
+    const nm = pick(KIDS), [it, u, jn] = pick([['색종이', '장', '는'], ['스티커', '장', '는'], ['구슬', '개', '은'], ['딱지', '장', '는']]);
+    return { a: A - B, t: '두 자리 수 이야기 문제', i: '📖', q: `${nm}${/[가-힣]/.test(nm) && (nm.charCodeAt(nm.length - 1) - 44032) % 28 ? '이는' : '는'} ${it} ${A}${u}${u === '개' ? '를' : '을'} 가지고 있었어요. 그중 ${B}${u}${u === '개' ? '를' : '을'} 친구에게 주었어요. 남은 ${it}${jn} 몇 ${u}일까요?<div class="eqbox">${A} − ${B} = □</div>`, h: `일의 자리 ${o1} − ${o2}, 십의 자리 ${t1} − ${t2}`, tip: '주었으면 빼기!' };
+  },
+};
+// 10개씩 묶음 그림
+function beads(n, o) { const W = 30, g = []; for (let i = 0; i < n; i++) { const x = 8 + i * 22; g.push(`<rect x="${x}" y="6" width="16" height="${W * 3.4}" rx="8" fill="#FFE27A" stroke="#E0A800" stroke-width="2"/>`); for (let k = 0; k < 10; k++) g.push(`<circle cx="${x + 8}" cy="${12 + k * 9.6}" r="4" fill="#E5484D"/>`); }
+  const ox = 14 + n * 22; for (let k = 0; k < o; k++) g.push(`<circle cx="${ox + (k % 3) * 14}" cy="${20 + Math.floor(k / 3) * 16}" r="6" fill="#4C8DF6"/>`);
+  const w = Math.max(120, ox + 48); return `<svg viewBox="0 0 ${w} 112" style="display:block;margin:10px auto 0;max-width:100%;height:96px;width:auto">${g.join('')}</svg>`; }
+const ALLGEN = Object.assign({}, LIT, LOGIC, NUMX);
 // ===== 8단계 지도 =====
 const STAGES = [
-  { name: '연산 출발', ic: '🚓', place: '경찰서 앞', types: ['calc', 'gapnum', 'finger', 'k_dice', 'g1_split', 'g2_place', 'g3_rem', 'g3_vmul', 'word', 'near', 'ten', 'compare', 'money', 'mulpic', 'divpic', 'balance', 'share'] },
-  { name: '규칙 탐정', ic: '🧩', place: '골목길', types: ['symbol', 'seq', 'k_pattern', 'train', 'rev', 'sudoku', 'g2_skip', 'g1_addtable', 'g2_multable'] },
+  { name: '연산 출발', ic: '🚓', place: '경찰서 앞', types: ['calc', 'k_add2d', 'g1_2d', 'gapnum', 'finger', 'k_dice', 'g1_split', 'g2_place', 'g3_rem', 'g3_vmul', 'word', 'near', 'ten', 'compare', 'money', 'mulpic', 'divpic', 'balance', 'share'] },
+  { name: '규칙 탐정', ic: '🧩', place: '골목길', types: ['symbol', 'seq', 'k_tens', 'k_pattern', 'train', 'rev', 'sudoku', 'g2_skip', 'g1_addtable', 'g2_multable'] },
   { name: '읽기 탐정', ic: '📖', place: '마을 도서관', types: ['read_count', 'read_ask', 'word'] },
   { name: '도형 마을', ic: '🔷', place: '꽃 공원', types: ['g2_tri', 'g3_fraccmp', 'k_shapes', 'k_corners', 'g2_poly', 'g2_blocks', 'g3_angle', 'g3_circle', 'g3_fraction', 'k_position'] },
   { name: '시계·측정', ic: '⏰', place: '나무다리', types: ['g1_clockplus', 'g2_mcm', 'g3_addunit', 'g3_sec', 'g1_clock', 'g2_clockmin', 'g3_time', 'k_long', 'g2_ruler', 'g1_cups', 'g3_cups', 'g3_unit', 'g3_km', 'k_seesaw', 'g2_calendar'] },
   { name: '논리 숲', ic: '🧠', place: '깊은 숲', types: ['sudoku', 'scale', 'numodd', 'cards'] },
-  { name: '자료 탐험', ic: '📊', place: '언덕길', types: ['k_more', 'g2_graph', 'g2_table', 'g3_picto', 'k_sort', 'g1_oddeven', 'g1_bundle', 'g3_decimal', 'read_count'] },
+  { name: '자료 탐험', ic: '📊', place: '언덕길', types: ['k_tens', 'k_more', 'g2_graph', 'g2_table', 'g3_picto', 'k_sort', 'g1_oddeven', 'g1_bundle', 'g3_decimal', 'read_count'] },
   { name: '루피 잡기', ic: '🦝', place: '루피의 동굴', types: null },
 ];
 function stageTypes(si, lv) {
@@ -1446,6 +1504,20 @@ function thiefSVG(m){return im(['t_00','t_02','t_11','t_19'][Math.min(m,3)]);}
 function policeSVG(m){return im(['p_00','p_10','p_11'][m]);}
 // ===== 상태 =====
 const $=id=>document.getElementById(id);
+// ===== 5~7세를 5세(쉬움)·7세(어려움) 두 단계로 =====
+{const o={...LV};for(const k in LV)delete LV[k];
+ Object.assign(LV,{k:{...o.k,name:'5세 · 쉬움',desc:'10까지 수의 더하기·빼기'},k7:{name:'7세 · 어려움',desc:'10을 넘는 덧셈·뺄셈, 50까지의 수',max:50},g1:o.g1,g2:o.g2,g3:o.g3});}
+AR_POOL.k7=[...new Set([...AR_POOL.k,'k_tens','k_add2d'])];GEO_POOL.k7=[...new Set(GEO_POOL.k)];
+TYPE_NAME.k_tens=TYPE_NAME.k_tens||'50까지의 수';TYPE_NAME.k_add2d=TYPE_NAME.k_add2d||'십몇과 몇의 계산';
+const k7max=q=>{const tx=(q.q||'').replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,' ');return Math.max(+q.a||0,...((tx.match(/\d+/g)||[]).map(Number)));};
+// 7세: 유아 문제의 가장 어려운 쪽 + 1학년 쉬운 문제를 섞고, 수는 50까지
+function GGEN(ty,lv,geo){const inG1=AR_POOL.g1.includes(ty)||GEO_POOL.g1.includes(ty);const c=[];
+  for(let i=0;i<24&&c.length<8;i++){let r=null;try{
+    if(NUMX[ty]){KD=2;r=NUMX[ty]('k');}
+    else if(inG1&&Math.random()<.55)r=geo?GEO[ty]('g1'):GEN[ty](R(5,12),'g1');
+    else r=geo?GEO[ty]('k'):GEN[ty](R(6,9),'k');}catch(e){r=null;}
+    if(r&&r.a>=1&&k7max(r)<=50)c.push(r);}
+  if(!c.length)return null;c.sort((x,y)=>qScore(x)-qScore(y));const lo=Math.floor(c.length*.5);return c[R(lo,c.length-1)];}
 let S={lv:'k',place:'',item:'',name:''};
 try{const s=JSON.parse(localStorage.getItem('mathcop')||'null');if(s)S={...S,...s};}catch(e){}
 let G=null,cur=0,input=[],wrong=0,sound=true;
@@ -1509,7 +1581,249 @@ window.addEventListener('load',()=>{preloadBgm();setTimeout(()=>{if(ac&&ac.state
 $('snd').onclick=()=>{sound=!sound;if(!sound){stopTalk();bgmStop();}else bgmStart();$('snd').textContent=sound?'🔊':'🔇';};
 
 // ===== 대사 읽어 주기 (브라우저 음성) =====
-const LN={"it1": ["t", "t_00", "흐흐흐~ 나는 얌체 너구리 루피! 보물은 내가 꽁꽁 숨겼지롱. 내 문제를 다 풀기 전엔 절대 못 찾을걸?"], "it2": ["t", "t_03", "히히! 보물은 내 거야~ 내 암호를 풀 수 있으면 어디 한번 찾아보시지!"], "ch0": ["t", "t_00", "이 금고 비밀번호는 절대 못 풀걸? 히히!"], "ch1": ["t", "t_04", "이번엔 비밀번호 금고다! 후훗, 못 열걸?"], "ch3": ["t", "t_19", "마지막 금고야…! 비밀번호만은 제발…!"], "h0a": ["t", "t_00", "흐흐~ 내 쪽지 문제를 풀 수 있을까? 히히!"], "h0b": ["t", "t_03", "히죽~ 보물은 아주 꽁꽁 숨겨 놨지!"], "h1": ["t", "t_04", "후훗, 아까는 운이 좋았을 뿐이야!"], "h2": ["t", "t_11", "이상한데…? 왜 자꾸 쫓아오지?"], "h3a": ["t", "t_19", "큰일 났다…! 마지막 문제는 꼭 틀려라!"], "h3b": ["t", "t_16", "제발… 이것만은 풀지 마…!"], "ot0a": ["t", "t_05", "헉! 벌써 풀었다고?!"], "ot0b": ["t", "t_10", "어…? 그 어려운 문제를 어떻게 풀었지?"], "ot1a": ["t", "t_12", "칫! 운이 좋았던 거야!"], "ot1b": ["t", "t_13", "끙…! 이것까지 맞히다니…"], "ot2a": ["t", "t_08", "안 돼…! 마지막 문제만은 풀지 마!"], "ot2b": ["t", "t_19", "큰일 났다…! 이러다 잡히겠어!"], "w1": ["t", "t_01", "히히! 땡~ 틀렸지롱! 다시 풀어 보시지~"], "w2": ["t", "t_03", "히죽~ 그 답이 아니야! 한 번 더 계산해 봐!"], "w3": ["t", "t_00", "메롱~ 그렇게 해서 나를 잡을 수 있겠어? 다시!"], "et1": ["t", "", "엉엉… 잡혔다… 보물 있는 곳 알려 줄게요…"], "et2": ["t", "", "으앙~ 수학 경찰은 너무 똑똑해! 다신 안 훔칠게요…"], "ip1": ["p", "", "큰일 났어~! 루피가 보물을 훔쳐 갔어. 우리 수학 실력으로 꼭 잡자!"], "ip2": ["p", "", "멍멍! 출동 준비됐어? 문제를 풀 때마다 도둑에게 한 발씩 가까워질 거야!"], "cp1": ["p", "p_01", "철컥! 금고가 열렸어! 최고야!"], "cp2": ["p", "p_07", "아하! 비밀번호를 딱 맞혔네! 숫자 탐정이 따로 없어!"], "op0a": ["p", "p_10", "와아! 도둑 발자국을 찾았다!"], "op0b": ["p", "p_01", "첫 문제 성공! 정말 잘했어!"], "op1a": ["p", "p_02", "역시! 한 번에 척척 푸는구나!"], "op1b": ["p", "p_00", "멍멍! 도둑 냄새가 점점 진해져. 잘하고 있어!"], "op2a": ["p", "p_10", "이제 마지막 문제 하나만 남았어! 끝까지 힘내자!"], "op2b": ["p", "p_06", "도둑이 바로 저기 보여! 조금만 더!"], "ep1": ["p", "", "도둑을 잡았어! 정말 멋진 수학 경찰이야!"], "ep2": ["p", "", "잡았다! 수학으로 도둑 잡기 대성공!"], "n_p0": ["p", "p_06", "좋아, 다음 단계로 출동!"], "n_p1": ["p", "p_03", "힌트를 줄게! 천천히 다시 생각해 봐."], "n_p2": ["p", "p_01", "와, 한 번에 맞혔어! 정말 대단해!"], "n_p3": ["p", "p_02", "포기하지 않고 맞혔구나! 멋져!"], "n_p4": ["p", "p_04", "드디어 마지막 단계야! 조금만 더 힘내!"], "n_p5": ["p", "p_10", "수학 경찰 출동 준비 완료! 시작해 볼까?"], "n_p6": ["p", "p_07", "비밀번호 조각을 찾았어! 수첩에 적어 두자!"], "n_p7": ["p", "p_04", "이제 비밀번호 네 자리를 눌러 보자!"], "n_t0": ["t", "t_10", "어라? 벌써 여기까지 왔다고?"], "n_t1": ["t", "t_03", "이번 문제는 진짜 어려울걸? 히히!"], "n_t2": ["t", "t_05", "으아, 들켰다! 도망가자!"], "n_t3": ["t", "t_12", "흥, 아직 안 끝났어! 다음엔 못 풀걸?"], "n_t4": ["t", "t_00", "내 보물 금고는 절대 못 열 거야!"]}; // id → [who, face, text]
+const LN={
+ "it1": [
+  "t",
+  "t_00",
+  "흐흐흐~ 나는 얌체 너구리 루피! 보물은 내가 꽁꽁 숨겼지롱. 내 문제를 다 풀기 전엔 절대 못 찾을걸?"
+ ],
+ "it2": [
+  "t",
+  "t_03",
+  "히히! 보물은 내 거야~ 내 암호를 풀 수 있으면 어디 한번 찾아보시지!"
+ ],
+ "ch0": [
+  "t",
+  "t_00",
+  "이 금고 비밀번호는 절대 못 풀걸? 히히!"
+ ],
+ "ch1": [
+  "t",
+  "t_04",
+  "이번엔 비밀번호 금고다! 후훗, 못 열걸?"
+ ],
+ "ch3": [
+  "t",
+  "t_19",
+  "마지막 금고야…! 비밀번호만은 제발…!"
+ ],
+ "h0a": [
+  "t",
+  "t_00",
+  "흐흐~ 내 쪽지 문제를 풀 수 있을까? 히히!"
+ ],
+ "h0b": [
+  "t",
+  "t_03",
+  "히죽~ 보물은 아주 꽁꽁 숨겨 놨지!"
+ ],
+ "h1": [
+  "t",
+  "t_04",
+  "후훗, 아까는 운이 좋았을 뿐이야!"
+ ],
+ "h2": [
+  "t",
+  "t_11",
+  "이상한데…? 왜 자꾸 쫓아오지?"
+ ],
+ "h3a": [
+  "t",
+  "t_19",
+  "큰일 났다…! 마지막 문제는 꼭 틀려라!"
+ ],
+ "h3b": [
+  "t",
+  "t_16",
+  "제발… 이것만은 풀지 마…!"
+ ],
+ "ot0a": [
+  "t",
+  "t_05",
+  "헉! 벌써 풀었다고?!"
+ ],
+ "ot0b": [
+  "t",
+  "t_10",
+  "어…? 그 어려운 문제를 어떻게 풀었지?"
+ ],
+ "ot1a": [
+  "t",
+  "t_12",
+  "칫! 운이 좋았던 거야!"
+ ],
+ "ot1b": [
+  "t",
+  "t_13",
+  "끙…! 이것까지 맞히다니…"
+ ],
+ "ot2a": [
+  "t",
+  "t_08",
+  "안 돼…! 마지막 문제만은 풀지 마!"
+ ],
+ "ot2b": [
+  "t",
+  "t_19",
+  "큰일 났다…! 이러다 잡히겠어!"
+ ],
+ "w1": [
+  "t",
+  "t_01",
+  "히히! 땡~ 틀렸지롱! 다시 풀어 보시지~"
+ ],
+ "w2": [
+  "t",
+  "t_03",
+  "히죽~ 그 답이 아니야! 한 번 더 계산해 봐!"
+ ],
+ "w3": [
+  "t",
+  "t_00",
+  "메롱~ 그렇게 해서 나를 잡을 수 있겠어? 다시!"
+ ],
+ "et1": [
+  "t",
+  "",
+  "엉엉… 잡혔다… 보물 있는 곳 알려 줄게요…"
+ ],
+ "et2": [
+  "t",
+  "",
+  "으앙~ 수학 경찰은 너무 똑똑해! 다신 안 훔칠게요…"
+ ],
+ "ip1": [
+  "p",
+  "",
+  "큰일 났어~! 루피가 보물을 훔쳐 갔어. 우리 수학 실력으로 꼭 잡자!"
+ ],
+ "ip2": [
+  "p",
+  "",
+  "멍멍! 출동 준비됐어? 문제를 풀 때마다 도둑에게 한 발씩 가까워질 거야!"
+ ],
+ "cp1": [
+  "p",
+  "p_01",
+  "철컥! 금고가 열렸어! 최고야!"
+ ],
+ "cp2": [
+  "p",
+  "p_07",
+  "아하! 비밀번호를 딱 맞혔네! 숫자 탐정이 따로 없어!"
+ ],
+ "op0a": [
+  "p",
+  "p_10",
+  "와아! 도둑 발자국을 찾았다!"
+ ],
+ "op0b": [
+  "p",
+  "p_01",
+  "첫 문제 성공! 정말 잘했어!"
+ ],
+ "op1a": [
+  "p",
+  "p_02",
+  "역시! 한 번에 척척 푸는구나!"
+ ],
+ "op1b": [
+  "p",
+  "p_00",
+  "멍멍! 도둑 냄새가 점점 진해져. 잘하고 있어!"
+ ],
+ "op2a": [
+  "p",
+  "p_10",
+  "이제 마지막 문제 하나만 남았어! 끝까지 힘내자!"
+ ],
+ "op2b": [
+  "p",
+  "p_06",
+  "도둑이 바로 저기 보여! 조금만 더!"
+ ],
+ "ep1": [
+  "p",
+  "",
+  "도둑을 잡았어! 정말 멋진 수학 경찰이야!"
+ ],
+ "ep2": [
+  "p",
+  "",
+  "잡았다! 수학으로 도둑 잡기 대성공!"
+ ],
+ "n_p0": [
+  "p",
+  "p_06",
+  "좋아, 다음 단계로 출동!"
+ ],
+ "n_p1": [
+  "p",
+  "p_03",
+  "힌트를 줄게! 천천히 다시 생각해 봐."
+ ],
+ "n_p2": [
+  "p",
+  "p_01",
+  "와, 한 번에 맞혔어! 정말 대단해!"
+ ],
+ "n_p3": [
+  "p",
+  "p_02",
+  "포기하지 않고 맞혔구나! 멋져!"
+ ],
+ "n_p4": [
+  "p",
+  "p_04",
+  "드디어 마지막 단계야! 조금만 더 힘내!"
+ ],
+ "n_p5": [
+  "p",
+  "p_10",
+  "수학 경찰 출동 준비 완료! 시작해 볼까?"
+ ],
+ "n_p6": [
+  "p",
+  "p_07",
+  "비밀번호 조각을 찾았어! 수첩에 적어 두자!"
+ ],
+ "n_p7": [
+  "p",
+  "p_04",
+  "이제 비밀번호 네 자리를 눌러 보자!"
+ ],
+ "n_t0": [
+  "t",
+  "t_10",
+  "어라? 벌써 여기까지 왔다고?"
+ ],
+ "n_t1": [
+  "t",
+  "t_03",
+  "이번 문제는 진짜 어려울걸? 히히!"
+ ],
+ "n_t2": [
+  "t",
+  "t_05",
+  "으아, 들켰다! 도망가자!"
+ ],
+ "n_t3": [
+  "t",
+  "t_12",
+  "흥, 아직 안 끝났어! 다음엔 못 풀걸?"
+ ],
+ "n_t4": [
+  "t",
+  "t_00",
+  "내 보물 금고는 절대 못 열 거야!"
+ ],
+ "n_r1": "으아, 들켰다!",
+ "n_r2": "어디 숨을 곳 없나?",
+ "n_r3": "어떡하지...?",
+ "n_r4": "어디로 가야 하나..",
+ "n_r5": "왜 이렇게 잘하는 거야!",
+ "n_r6": "나 살려라~"
+}; // id → [who, face, text]
 const VO=window.__VO;
 const AU=new Audio();let TQ=[],curEl=null;
 AU.addEventListener('play',()=>bgmDuck(true));['pause','ended','error'].forEach(e=>AU.addEventListener(e,()=>{if(!TQ.length)bgmDuck(false);}));
@@ -1532,7 +1846,7 @@ function goHome(){['hModal','modal','wModal'].forEach(i=>$(i).classList.remove('
 function show(id){stopTalk();$('homeBtn').style.display=id==='sSetup'?'none':'block';document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);}
 function renderSetup(){
   $('heroImg').src=IMG.hero;
-  $('lvChips').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="chip${S.lv===k?' on':''}" data-lv="${k}"><img class="cf" alt="" src="${IMG[{k:'p_01',g1:'p_02',g2:'p_06',g3:'p_11'}[k]]}"><b>${v.name}</b><span>${v.desc}</span></button>`).join('');
+  $('lvChips').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="chip${S.lv===k?' on':''}" data-lv="${k}"><img class="cf" alt="" src="${IMG[{k:'p_01',k7:'p_04',g1:'p_02',g2:'p_06',g3:'p_11'}[k]]}"><b>${v.name}</b><span>${v.desc}</span></button>`).join('');
   $('lvChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.lv=c.dataset.lv;sTap();renderSetup();});pCount();
   $('tPlace').value=S.place;
 }
@@ -1618,7 +1932,7 @@ function renderStage(){
   }else{
     const info={t:st.t||TYPE_INFO[st.type].t,i:st.i||TYPE_INFO[st.type].i};
     $('qIc').textContent=info.i;$('qTitle').textContent=(cur===G.length-1?'마지막 문제! ':'')+info.t;
-    const kid=S.lv==='k',isBae=/배/.test(st.q);
+    const kid=S.lv==='k'||S.lv==='k7',isBae=/배/.test(st.q);
     const TIP=st.tip||{word:kid?'이야기를 잘 읽고, 더해지는지 빠지는지 먼저 생각해 봐!':`이야기를 잘 읽고 ${({g1:'더하기·빼기',g2:'더하기·빼기·곱하기',g3:'더하기·빼기·곱하기·나누기'})[S.lv]} 중 어떤 계산인지 먼저 찾아봐!`,
       symbol:'그림 하나가 숫자 하나야. 아는 그림부터 숫자로 바꿔 봐!',
       seq:'옆 숫자끼리 얼마씩 커지거나 작아지는지 찾아봐!',
