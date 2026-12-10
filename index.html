@@ -1796,7 +1796,7 @@ const LN={
  "n_p7": [
   "p",
   "p_04",
-  "이제 비밀번호 네 자리를 눌러 보자!"
+  "이제 비밀번호를 눌러 보자!"
  ],
  "n_t0": [
   "t",
@@ -1928,7 +1928,7 @@ function renderStage(){
   if(VO.n_t4&&st.lock&&Math.random()<.4){lid='n_t4';line=LN[lid][2];}
   const face=Math.random()<.5?FA(lid):(st.lock?pick(['z4','z9']):[ 'z1',pick(['z1','z7']),'z7','z4'][cur>=G.length-2?3:Math.min(cur,2)]);curFace=face;
   $('playThief').innerHTML=im(face);$('thiefSay').textContent=line;
-  setV($('thiefSay'),lid);talk(st.lock&&VO.n_p7&&st.digits.length===4?[[lid,$('thiefSay')],['n_p7',null]]:[[lid,$('thiefSay')]]);
+  setV($('thiefSay'),lid);talk(st.lock&&VO.n_p7?[[lid,$('thiefSay')],['n_p7',null]]:[[lid,$('thiefSay')]]);
   $('hint').style.display='none';$('hintBtn').style.display='none';
   if(st.type==='code'){
     $('qIc').textContent='🔒';$('qTitle').textContent='보물 금고를 열어라!';
