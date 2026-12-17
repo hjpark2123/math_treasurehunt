@@ -21,6 +21,7 @@ h1 .sm{display:block;font-size:16px;color:var(--navy);letter-spacing:0;margin-bo
 .card{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 6px 0 rgba(47,74,168,.12),0 10px 24px rgba(47,74,168,.10);margin:12px 0}
 .lbl{font-size:15px;margin:2px 0 8px;font-weight:900}
 .lbl small{font-weight:700;color:#8A8FA8;font-size:12px;margin-left:4px}
+.picq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin-top:12px;padding:12px;background:#FFF9E6;border-radius:16px}.pg{display:inline-flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:230px}.pi{position:relative;display:inline-flex;font-size:30px;line-height:1}.pi img.em{width:34px;height:34px}.pi.xo img,.pi.xo{opacity:1}.pi.xo>img.em{opacity:.35}.pi.xo::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#E5484D;font-weight:900;font-size:34px;text-shadow:0 0 3px #fff;z-index:1}.pi.em0{color:#B9A57A;font-size:30px}.picq .op{font-size:28px;color:#3B5BDB}
 .codech{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.cc{border:2px solid #E0E5F2;background:#F7F9FF;border-radius:16px;padding:10px 8px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.cc b{font-size:17px;color:#22305C}.cc small{font-size:12px;color:#6B7393}.cc.on{border-color:#3B5BDB;background:#EDF2FF;box-shadow:0 3px 0 #3B5BDB}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chips .chip:last-child:nth-child(odd){grid-column:1/-1}
 .chip{border:3px solid #E6EAF5;background:#F7F9FF;border-radius:16px;padding:10px 8px;text-align:center;cursor:pointer;font-family:inherit;color:inherit}
@@ -177,7 +178,11 @@ input[type=text]:focus{border-color:var(--y)}
 @media (min-width:760px) and (min-height:560px) and (orientation:landscape){
  .app{max-width:1180px;padding:16px 28px 24px}
  .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:start}
- #sSetup .cols{grid-template-columns:1.1fr .9fr;align-items:center;min-height:calc(100dvh - 40px)}
+ #sSetup .cols{grid-template-columns:1fr 1fr;align-items:center}
+ #sSetup .colL{padding-top:0}
+ #heroImg.tall{aspect-ratio:4/5;max-height:calc(100vh - 175px);object-fit:cover;object-position:center 55%}
+ #sSetup .chips{grid-template-columns:repeat(3,1fr)}
+ #sSetup .chips .chip:last-child:nth-child(odd){grid-column:auto}
  #sSetup h1{font-size:34px}
  #sIntro .cols{grid-template-columns:1fr 1fr;align-items:end}
  #sIntro .who{max-width:300px;margin:0 auto}
@@ -190,6 +195,7 @@ input[type=text]:focus{border-color:var(--y)}
  .slot{width:70px;height:80px}.single{height:80px}
  .mbox{max-width:600px}.talk img{width:110px}
 }
+@media (orientation:landscape) and (min-width:600px){#sSetup .chips{grid-template-columns:repeat(3,1fr)}#sSetup .chips .chip:last-child:nth-child(odd){grid-column:auto}}
 .note-book{background:#FFFBEA;border:2px dashed #E9C64A;border-radius:16px;padding:10px}
 .nb-t{font-weight:900;font-size:15px;margin:0 0 8px 4px}
 .eq .piece{font-size:30px;font-weight:900;min-width:36px;text-align:center;background:#fff;border-radius:10px;padding:0 8px}
@@ -238,9 +244,9 @@ input[type=text]:focus{border-color:var(--y)}
     <div class="field" style="margin:0"><input type="text" id="tPlace" maxlength="40" placeholder="보물 장소 (예: 거실 소파 쿠션 밑)"></div>
   </div>
   <button class="btn" id="goIntro">🚓 출동 준비 완료!</button>
-  <p class="note">보물 장소는 마지막 문제를 맞혀야 나와요.<br>문제는 할 때마다 새로 바뀌어요.</p>
-  <p class="copy">© 다다브로맘(Dadabromom_Park)</p>
+  <p class="note">보물 장소는 마지막 문제를 맞혀야 나와요~</p>
   </div></div>
+  <p class="copy" style="white-space:nowrap;text-align:center;width:100%">© 다다브로맘(Dadabromom_Park)</p>
 </section>
 
 <!-- 2. 인트로 -->
@@ -650,8 +656,8 @@ function typeList(lv) { return { ar: AR_POOL[lv].slice(), geo: [...new Set(GEO_P
 // opt.off: 보호자가 끈 유형, opt.recent: 최근에 푼 유형(덜 나오게)
 function makeGame(lv, opt) {
   if (opt && opt.calcOnly) { // 계산 문제만: 4문제 모두 식 계산 (두 수·세 수 섞기)
-    const NQ = (opt && opt.n) || 4; const st = []; for (let i = 0; i < 60 && st.length < NQ; i++) { const r = lv === 'k7' ? GGEN('calc', lv, 0) : GEN.calc(0, lv); if (r) st.push({ type: 'calc', L: 0, ...r }); }
-    if (st.length < NQ) return null; st.forEach(x => Object.assign(x, pieceRule(x.a, lv === 'k7' ? 'k' : lv)));
+    const NQ = (opt && opt.n) || 4; const st = []; for (let i = 0; i < 60 && st.length < NQ; i++) { const r = (lv === 'k7' || lv === 'kp') ? GGEN('calc', lv, 0) : GEN.calc(0, lv); if (r) st.push({ type: 'calc', L: 0, ...r }); }
+    if (st.length < NQ) return null; st.forEach(x => Object.assign(x, pieceRule(x.a, (lv === 'k7' || lv === 'kp') ? 'k' : lv)));
     const dg = st.map(x => x.piece); st.push({ type: 'code', lock: true, digits: dg, a: dg.join('') }); return st;
   }
   opt = opt || {}; const N = opt.n || 4; const off = new Set(opt.off || []), recent = opt.recent || [], strict = opt.strict !== false;
@@ -669,11 +675,11 @@ function makeGame(lv, opt) {
   const stages = [], fams = new Set();
   const fresh = ty => !strict || !FAM[ty] || !fams.has(FAM[ty]);
   const take = ty => { if (FAM[ty]) fams.add(FAM[ty]); };
-  for (let j = 0, n = 0; n < nGeo; j++) { if (j >= gp.length) return null; const ty = gp[j]; if (!fresh(ty)) continue; const r = lv === 'k7' ? GGEN(ty, lv, 1) : GEO[ty](lv); if (!r || !(r.a >= 1)) return null; stages.push({ type: ty, geo: true, ...r }); take(ty); n++; }
-  for (let j = 0, n = 0; n < nAr; j++) { if (j >= ar.length) return null; const ty = ar[j]; if (!fresh(ty)) continue; let r = null; for (let k = 0; k < 20 && !(r && r.a >= 1); k++) r = lv === 'k7' ? GGEN(ty, lv, 0) : GEN[ty](startL(lv), lv); if (r && r.a >= 1) { stages.push({ type: ty, L: 0, ...r }); take(ty); n++; } }
+  for (let j = 0, n = 0; n < nGeo; j++) { if (j >= gp.length) return null; const ty = gp[j]; if (!fresh(ty)) continue; const r = (lv === 'k7' || lv === 'kp') ? GGEN(ty, lv, 1) : GEO[ty](lv); if (!r || !(r.a >= 1)) return null; stages.push({ type: ty, geo: true, ...r }); take(ty); n++; }
+  for (let j = 0, n = 0; n < nAr; j++) { if (j >= ar.length) return null; const ty = ar[j]; if (!fresh(ty)) continue; let r = null; for (let k = 0; k < 20 && !(r && r.a >= 1); k++) r = (lv === 'k7' || lv === 'kp') ? GGEN(ty, lv, 0) : GEN[ty](startL(lv), lv); if (r && r.a >= 1) { stages.push({ type: ty, L: 0, ...r }); take(ty); n++; } }
   if (stages.length < N) return null;
   const st4 = shuffle(stages);
-  st4.forEach(st => Object.assign(st, pieceRule(st.a, lv === 'k7' ? 'k' : lv)));
+  st4.forEach(st => Object.assign(st, pieceRule(st.a, (lv === 'k7' || lv === 'kp') ? 'k' : lv)));
   const digits = st4.map(st => st.piece);
   st4.push({ type: 'code', lock: true, digits, a: digits.join('') });
   return st4;
@@ -1509,12 +1515,28 @@ function policeSVG(m){return im(['p_00','p_10','p_11'][m]);}
 const $=id=>document.getElementById(id);
 // ===== 5~7세를 5세(쉬움)·7세(어려움) 두 단계로 =====
 {const o={...LV};for(const k in LV)delete LV[k];
- Object.assign(LV,{k:{...o.k,name:'5~7세 · 쉬움',desc:'10까지 수의 더하기·빼기'},k7:{name:'5~7세 · 어려움',desc:'10을 넘는 덧셈·뺄셈, 50까지의 수',max:50},g1:o.g1,g2:o.g2,g3:o.g3});}
+ Object.assign(LV,{kp:{...o.k,name:'5~7세 · 1단계',desc:'그림을 보고 세는 더하기·빼기 (10까지)'},k:{...o.k,name:'5~7세 · 2단계',desc:'그림과 숫자를 함께 (10까지)'},k7:{name:'5~7세 · 3단계',desc:'10을 넘는 덧셈·뺄셈, 50까지의 수',max:50},g1:o.g1,g2:o.g2,g3:o.g3});}
+
+// ===== 5~7세 1단계: 그림으로 표현하는 연산 =====
+const PIC=[['🍎','사과','개','먹었어요'],['🍓','딸기','개','먹었어요'],['🍪','쿠키','개','먹었어요'],['🍬','사탕','개','먹었어요'],['🍌','바나나','개','먹었어요'],['🍩','도넛','개','먹었어요'],['🎈','풍선','개','놓쳐서 날아갔어요'],['⭐','별','개','숨었어요'],['🚗','자동차','대','떠났어요'],['🐟','물고기','마리','헤엄쳐 갔어요'],['🐶','강아지','마리','집에 갔어요'],['🐰','토끼','마리','집에 갔어요']];
+const kPicRow=(e,n,x)=>`<span class="pg">${Array.from({length:n},(_,i)=>`<span class="pi${x&&i>=n-x?' xo':''}">${e}</span>`).join('')}</span>`;
+const kJS=(w,a,b)=>((w.charCodeAt(w.length-1)-44032)%28?a:b);
+GEN.k_picadd=()=>{const [e,w,u]=pick(PIC),a=R(1,6),b=R(1,Math.min(5,10-a));
+  return {a:a+b,t:'그림 더하기',i:'➕',q:`${w}${kJS(w,'이','가')} ${a}${u} 있는데 ${b}${u} 더 생겼어요. ${w}${kJS(w,'은','는')} 모두 몇 ${u}일까요?<div class="picq">${kPicRow(e,a)}<b class="op">+</b>${kPicRow(e,b)}<b class="op">=</b><b class="op">?</b></div>`,h:`그림을 하나씩 손가락으로 짚으며 세어 봐! 1, 2, 3…`,tip:'그림을 모두 세어 봐!'};};
+GEN.k_picsub=()=>{const [e,w,u,vb]=pick(PIC),a=R(3,9),b=R(1,a-1);
+  return {a:a-b,t:'그림 빼기',i:'➖',q:`${w} ${a}${u} 중에서 ${b}${u}${vb==='먹었어요'?kJS(u,'을','를'):kJS(u,'이','가')} ${vb}(✕). 남은 ${w}${kJS(w,'은','는')} 몇 ${u}일까요?<div class="picq">${kPicRow(e,a,b)}</div>`,h:`✕ 표시가 없는 그림만 세어 봐!`,tip:'✕ 표시한 것은 빼고 세어 봐!'};};
+GEN.k_picmake=()=>{const [e,w,u]=pick(PIC),t=pick([5,5,6,7,8,9,10]),a=R(1,t-1);
+  return {a:t-a,t:'그림 모으기',i:'🧺',q:`바구니에 ${w} ${t}${u}${kJS(u,'을','를')} 채우려고 해요. 지금 ${a}${u} 있어요. 몇 ${u} 더 있어야 할까요?<div class="picq">${kPicRow(e,a)}${Array.from({length:t-a},()=>'<span class="pi em0">○</span>').join('')}</div>`,h:`빈 동그라미 ○가 몇 개인지 세어 봐!`,tip:'빈칸을 세어 봐!'};};
+TYPE_NAME.k_picadd='그림 더하기';TYPE_NAME.k_picsub='그림 빼기';TYPE_NAME.k_picmake='그림 모으기';
+AR_POOL.kp=['k_picadd','k_picsub','k_picmake','compare','near','share','finger'];
+GEO_POOL.kp=['k_shapes','k_position','k_long','k_sort','k_seesaw','k_pattern','k_dice','k_more'];
+const hasPic=r=>/<svg|class="pg|class="hands|class="hgrp/.test(r.q||'')||((r.q||'').match(/\p{Extended_Pictographic}/gu)||[]).length>=3;
 AR_POOL.k7=[...new Set([...AR_POOL.k,'k_tens','k_add2d'])];GEO_POOL.k7=[...new Set(GEO_POOL.k)];
 TYPE_NAME.k_tens=TYPE_NAME.k_tens||'50까지의 수';TYPE_NAME.k_add2d=TYPE_NAME.k_add2d||'십몇과 몇의 계산';
 const k7max=q=>{const tx=(q.q||'').replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<[^>]+>/g,' ');return Math.max(+q.a||0,...((tx.match(/\d+/g)||[]).map(Number)));};
 // 7세: 유아 문제의 가장 어려운 쪽 + 1학년 쉬운 문제를 섞고, 수는 50까지
-function GGEN(ty,lv,geo){const inG1=AR_POOL.g1.includes(ty)||GEO_POOL.g1.includes(ty);const c=[];
+function GGEN(ty,lv,geo){if(lv==='kp'){if(ty==='calc')ty=pick(['k_picadd','k_picsub']);for(let i=0;i<20;i++){let r=null;try{r=geo?GEO[ty]('k'):GEN[ty](startL('k'),'k');}catch(e){}if(r&&r.a>=1&&r.a<=10&&hasPic(r))return r;}return null;}
+const inG1=AR_POOL.g1.includes(ty)||GEO_POOL.g1.includes(ty);const c=[];
   for(let i=0;i<24&&c.length<8;i++){let r=null;try{
     if(NUMX[ty]){KD=2;r=NUMX[ty]('k');}
     else if(inG1&&Math.random()<.55)r=geo?GEO[ty]('g1'):GEN[ty](R(5,12),'g1');
@@ -1851,8 +1873,10 @@ function goHome(){['hModal','modal','wModal'].forEach(i=>$(i).classList.remove('
 // ===== 설정 화면 =====
 function show(id){stopTalk();$('homeBtn').style.display=id==='sSetup'?'none':'block';document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);}
 function renderSetup(){
-  $('heroImg').src=IMG.hero;
-  renderCode();$('lvChips').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="chip${S.lv===k?' on':''}" data-lv="${k}"><img class="cf" alt="" src="${IMG[{k:'p_01',k7:'p_04',g1:'p_02',g2:'p_06',g3:'p_11'}[k]]}"><b>${v.name}</b><span>${v.desc}</span></button>`).join('');
+  {const hq=matchMedia('(min-width:760px) and (min-height:560px) and (orientation:landscape)'),hi=$('heroImg');
+   const setHero=()=>{const t=hq.matches&&IMG.heroTall;hi.src=t?IMG.heroTall:IMG.hero;hi.classList.toggle('tall',!!t)};
+   setHero();(hq.addEventListener?hq.addEventListener('change',setHero):hq.addListener(setHero));}
+  renderCode();$('lvChips').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="chip${S.lv===k?' on':''}" data-lv="${k}"><img class="cf" alt="" src="${IMG[{kp:'p_00',k:'p_01',k7:'p_04',g1:'p_02',g2:'p_06',g3:'p_11'}[k]]}"><b>${v.name}</b><span>${v.desc}</span></button>`).join('');
   $('lvChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.lv=c.dataset.lv;sTap();renderSetup();});pCount();
   $('tPlace').value=S.place;
 }
@@ -1938,7 +1962,7 @@ function renderStage(){
   }else{
     const info={t:st.t||TYPE_INFO[st.type].t,i:st.i||TYPE_INFO[st.type].i};
     $('qIc').textContent=info.i;$('qTitle').textContent=(cur===G.length-1?'마지막 문제! ':'')+info.t;
-    const kid=S.lv==='k'||S.lv==='k7',isBae=/배/.test(st.q);
+    const kid=S.lv==='k'||S.lv==='k7'||S.lv==='kp',isBae=/배/.test(st.q);
     const TIP=st.tip||{word:kid?'이야기를 잘 읽고, 더해지는지 빠지는지 먼저 생각해 봐!':`이야기를 잘 읽고 ${({g1:'더하기·빼기',g2:'더하기·빼기·곱하기',g3:'더하기·빼기·곱하기·나누기'})[S.lv]} 중 어떤 계산인지 먼저 찾아봐!`,
       symbol:'그림 하나가 숫자 하나야. 아는 그림부터 숫자로 바꿔 봐!',
       seq:'옆 숫자끼리 얼마씩 커지거나 작아지는지 찾아봐!',
